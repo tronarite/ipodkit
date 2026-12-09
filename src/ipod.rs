@@ -204,7 +204,7 @@ pub fn snapshot(vol: &Path) -> R<Snap> {
         }
     }
     let bytes = fs::read(dir.join(db_name)).map_err(err)?;
-    let generation = format!("{:x}", Md5::digest(&bytes));
+    let generation = crate::util::hex(&Md5::digest(&bytes));
     Ok(Snap { dir, db_name, generation })
 }
 

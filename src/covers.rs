@@ -12,7 +12,7 @@ fn dir() -> PathBuf {
 
 /// Fichero local de la portada (exista o no todavía).
 pub fn path(id: &str, url: &str) -> PathBuf {
-    let h = format!("{:x}", Md5::digest(url.as_bytes()));
+    let h = util::hex(&Md5::digest(url.as_bytes()));
     dir().join(format!("{id}_{}.jpg", &h[..10]))
 }
 

@@ -8,10 +8,10 @@ description = "Scrobbler de iPod a Last.fm e importador de playlists de Spotify 
 ureq = { version = "2", default-features = false, features = ["native-tls"] }
 native-tls = "0.2"
 serde_json = "1"
-rusqlite = "0.32"
+rusqlite = "0.43"
 flate2 = "1"
-md-5 = "0.10"
-sha2 = "0.10"
+md-5 = "0.11"
+sha2 = "0.11"
 libc = "0.2"
 objc2 = "=0.6.5"
 objc2-foundation = "=0.3.2"

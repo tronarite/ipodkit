@@ -41,7 +41,7 @@ fn call(mut p: Vec<(String, String)>) -> R<Value> {
         s.push_str(v);
     }
     s.push_str(&secret);
-    p.push(("api_sig".into(), format!("{:x}", Md5::digest(s.as_bytes()))));
+    p.push(("api_sig".into(), util::hex(&Md5::digest(s.as_bytes()))));
     p.push(("format".into(), "json".into()));
     let form: Vec<(&str, &str)> = p.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
     let txt = util::body_any(util::agent().post(API).send_form(&form))?;

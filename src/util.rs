@@ -10,6 +10,11 @@ use std::{
 
 pub type R<T> = Result<T, String>;
 
+/// Bytes en hexadecimal (minúsculas), p. ej. para un resumen MD5.
+pub fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
 pub fn err<E: std::fmt::Display>(e: E) -> String {
     e.to_string()
 }
@@ -166,7 +171,8 @@ pub fn notify(msg: &str) {
         if notify_native(msg) == Some(true) {
             return;
         }
-        // macOS no deja notificar a iPodKit (p. ej. firma «ad-hoc»): mejor sin icono que nada.
+        // Sin permiso de UserNotifications (firma «ad-hoc»): osascript, que sí se ve,
+        // aunque con el icono del Editor de Scripts.
     }
     let _ = Command::new("/usr/bin/osascript")
         .args([
