@@ -272,6 +272,13 @@ define_class!(
             // eso no genera aviso de montaje, así que se mira cada 2 s (IOKit, muy barato).
             let n = iv.ticks.get().wrapping_add(1);
             iv.ticks.set(n);
+            // Modo demostración con IPODKIT_SNAPSHOT=ruta.png: guarda la ventana y sale.
+            if util::demo() && n == 4 {
+                if let Some(path) = std::env::var_os("IPODKIT_SNAPSHOT") {
+                    self.snapshot(&path.to_string_lossy());
+                    NSApplication::sharedApplication(self.mtm()).terminate(None);
+                }
+            }
             if n % 4 == 0 {
                 self.refresh_ipod(true, false);
             }
@@ -848,6 +855,24 @@ impl Controller {
         let _ = iv.timer.set(timer);
     }
 
+    /// Dibuja la ventana entera (con su barra de título) a la resolución de la pantalla y la
+    /// guarda en PNG. Solo para las capturas de la documentación.
+    fn snapshot(&self, path: &str) {
+        use objc2_app_kit::NSBitmapImageFileType;
+        use objc2_foundation::NSDictionary;
+        let win = self.ivars().window.get().unwrap();
+        let Some(content) = win.contentView() else { return };
+        let view = unsafe { content.superview() }.unwrap_or(content);
+        view.layoutSubtreeIfNeeded();
+        let rect = view.bounds();
+        let Some(rep) = view.bitmapImageRepForCachingDisplayInRect(rect) else { return };
+        view.cacheDisplayInRect_toBitmapImageRep(rect, &rep);
+        let props = NSDictionary::new();
+        if let Some(data) = unsafe { rep.representationUsingType_properties(NSBitmapImageFileType::PNG, &props) } {
+            let _ = data.writeToFile_atomically(&ns(path), true);
+        }
+    }
+
     fn refresh_all(&self) {
         self.refresh_info();
         self.rebuild_list();
@@ -1299,6 +1324,12 @@ fn build_menu(app: &NSApplication, mtm: MainThreadMarker) {
 pub fn run() {
     let mtm = MainThreadMarker::new().expect("la ventana debe abrirse en el hilo principal");
     let app = NSApplication::sharedApplication(mtm);
+    // Para las capturas: IPODKIT_APPEARANCE=dark|light fuerza el aspecto.
+    if let Some(a) = std::env::var("IPODKIT_APPEARANCE").ok().filter(|_| util::demo()) {
+        use objc2_app_kit::{NSAppearance, NSAppearanceNameAqua, NSAppearanceNameDarkAqua};
+        let name = unsafe { if a == "dark" { NSAppearanceNameDarkAqua } else { NSAppearanceNameAqua } };
+        app.setAppearance(NSAppearance::appearanceNamed(name).as_deref());
+    }
     app.setActivationPolicy(NSApplicationActivationPolicy::Regular);
     let ctl = Controller::new(mtm);
     app.setDelegate(Some(ProtocolObject::from_ref(&*ctl)));

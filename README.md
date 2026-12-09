@@ -14,7 +14,11 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/ventana.png" alt="Ventana de iPodKit: a la izquierda, las conexiones con iPod, Last.fm y Spotify y la lista de últimas escuchas enviadas; a la derecha, los interruptores de las playlists automáticas y la lista de playlists de Spotify con sus portadas" width="880">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ventana-oscuro.png">
+    <img src="docs/screenshots/ventana.png" alt="Ventana de iPodKit: a la izquierda, las conexiones con iPod, Last.fm y Spotify y la lista de últimas escuchas enviadas; a la derecha, los interruptores de las playlists automáticas y la lista de playlists de Spotify con sus portadas" width="880">
+  </picture>
+  <br><sub>Capturas con datos de ejemplo inventados (modo demostración).</sub>
 </p>
 
 > [!NOTE]

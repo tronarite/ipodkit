@@ -92,3 +92,14 @@ Son bienvenidas. Este proyecto se ha hecho así. Solo te pedimos:
 ## Licencia
 
 Al contribuir, aceptas que tu aportación se publique con la [licencia MIT](LICENSE) del proyecto.
+
+## Capturas de pantalla
+
+Las capturas de `docs/screenshots/` se generan con datos inventados, nunca con los tuyos:
+
+```bash
+IPODKIT_DEMO=1 IPODKIT_DATA=/ruta/a/datos-de-ejemplo IPODKIT_APPEARANCE=light \
+  IPODKIT_SNAPSHOT="$PWD/docs/screenshots/ventana.png" ~/Applications/iPodKit.app/Contents/MacOS/ipodkit
+```
+
+`IPODKIT_SNAPSHOT` hace que la ventana se dibuje a resolución Retina en un PNG y se cierre sola. Usa `IPODKIT_APPEARANCE=dark` y `ventana-oscuro.png` para la versión oscura.
