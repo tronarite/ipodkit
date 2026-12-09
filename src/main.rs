@@ -52,6 +52,7 @@ fn main() {
     let dry = rest.iter().any(|a| a == "--dry-run" || a == "-n");
     let res = match cmd {
         "ui" => {
+            ensure_agent();
             ui::run();
             Ok(())
         }
@@ -412,6 +413,24 @@ fn list_spotify_account() -> R<()> {
         println!("{id}  {n:>4}  {name}");
     }
     Ok(())
+}
+
+/// Al abrir la app (p. ej. recién copiada desde el DMG), instala o corrige el agente que la
+/// lanza al conectar el iPod si falta o apunta a otra copia de la app.
+fn ensure_agent() {
+    if util::demo() {
+        return;
+    }
+    let Ok(exe) = std::env::current_exe().and_then(fs::canonicalize) else { return };
+    if !exe.to_string_lossy().contains(".app/Contents/MacOS/") {
+        return;
+    }
+    let current = fs::read_to_string(agent_plist()).unwrap_or_default();
+    if !current.contains(&*xml(&exe.to_string_lossy())) {
+        if let Err(e) = install() {
+            eprintln!("No se pudo instalar el agente: {e}");
+        }
+    }
 }
 
 fn agent_plist() -> std::path::PathBuf {

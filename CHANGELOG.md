@@ -7,6 +7,12 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.5.0] - 2026-12-09
+
+### Añadido
+
+- Instalador `iPodKit-0.5.0.dmg` en las versiones de GitHub. Al abrirse, la app instala sola el agente que la arranca al conectar el iPod.
+
 ### Cambiado
 
 - Las playlists van en carpetas de Música: «iPodKit» para las automáticas y «Spotify» para las de Spotify. Las que ya existían se mueven solas.
