@@ -1,0 +1,55 @@
+# Compilación de Rust (Cargo.lock SÍ se versiona: es un binario)
+/target/
+**/*.rs.bk
+*.pdb
+
+# Empaquetado (bundle.sh)
+*.app/
+*.iconset/
+*.icns
+*.dmg
+*.zip
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# Temporales
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+*.log
+
+# Datos locales: copias del iPod, registros y configuración personal.
+# La app los guarda en ~/Library/Application Support/ipodkit, pero por si
+# alguien los copia al repo para depurar:
+snapshot/
+Play Counts
+iTunesCDB
+iTunesDB
+*.itdb
+*.itdb-shm
+*.itdb-wal
+ledger.json
+pending.json
+config.json
+auto_*.json
+covers/
+.env
+.env.*
+
+# Editores
+.vscode/
+.idea/
+*.iml
+.zed/
+.fleet/
+.nova/
+*.sublime-project
+*.sublime-workspace

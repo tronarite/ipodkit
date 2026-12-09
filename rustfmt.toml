@@ -1,0 +1,5 @@
+# Estilo del proyecto: líneas largas (hasta ~120) y expresiones cortas en una sola línea.
+# Solo opciones estables de rustfmt.
+edition = "2021"
+max_width = 120
+use_small_heuristics = "Max"

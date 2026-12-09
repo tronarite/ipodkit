@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Informar de una vulnerabilidad
+    url: https://github.com/tronarite/ipodkit/security/advisories/new
+    about: Para problemas de seguridad usa el informe privado, no un issue público.
+  - name: Documentación
+    url: https://github.com/tronarite/ipodkit#readme
+    about: Instalación, uso y preguntas frecuentes.

@@ -1,0 +1,36 @@
+name: Propuesta de mejora
+description: Una idea para ipodkit.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ipodkit es un proyecto pequeño y personal: se priorizan las ideas sencillas, que no
+        añadan procesos residentes ni dependencias pesadas y que nunca escriban en el iPod.
+
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qué problema resuelve
+      description: ¿Qué quieres hacer y hoy no puedes (o te cuesta)?
+    validations:
+      required: true
+
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Propuesta
+      description: Cómo te imaginas que funcione (en la ventana, en la línea de órdenes, en el agente…).
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas que has considerado (opcional)
+
+  - type: input
+    id: modelo-ipod
+    attributes:
+      label: Modelo de iPod (si aplica)
+      placeholder: "iPod nano 5G"
