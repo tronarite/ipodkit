@@ -83,17 +83,43 @@ if(p.length===0)return '[]';const i=p.persistentID(),n=p.name();return JSON.stri
         .collect())
 }
 
-/// Rellena la playlist `pid` (o la crea con `name` si no existe). Devuelve su persistent ID.
-pub fn fill_playlist(pid: &str, name: &str, ids: &[String]) -> R<String> {
+/// JXA: mete la playlist `p` en la carpeta `fn` de Música (la crea si falta). La playlist
+/// conserva su persistent ID al moverla. Si algo falla, la playlist se queda donde está:
+/// ordenar en carpetas nunca debe parar la sincronización.
+const IN_FOLDER: &str = r#"function inFolder(M,p,fn){if(!fn)return;try{
+let f=M.playlists.whose({name:fn})().filter(x=>x.class()==='folderPlaylist');
+f=f.length?f[0]:M.make({new:'folderPlaylist',withProperties:{name:fn}});let cur=null;
+try{cur=p.parent.persistentID();}catch(e){}if(cur!==f.persistentID())M.move(p,{to:f});
+}catch(e){}}
+"#;
+
+/// Rellena la playlist `pid` (o la crea con `name` si no existe) dentro de la carpeta
+/// `folder` (vacío: donde esté). Devuelve su persistent ID.
+pub fn fill_playlist(pid: &str, name: &str, ids: &[String], folder: &str) -> R<String> {
     let s = r#"function run(argv){const a=JSON.parse(argv[0]);const M=Application('Music');let p=null;
 if(a.pid){const f=M.userPlaylists.whose({persistentID:a.pid});if(f.length>0)p=f[0];}
 if(p===null){p=M.make({new:'userPlaylist',withProperties:{name:a.name}});}
 else{if(p.name()!==a.name)p.name=a.name;while(p.tracks.length>0){M.delete(p.tracks[0]);}}
 const lib=M.libraryPlaylists[0];
 for(const id of a.ids){const f=lib.tracks.whose({persistentID:id});if(f.length>0)M.duplicate(f[0],{to:p});}
-return JSON.stringify(p.persistentID());}"#;
-    let v = jxa_json(s, &json!({"pid": pid, "name": name, "ids": ids}))?;
+inFolder(M,p,a.folder);return JSON.stringify(p.persistentID());}"#;
+    let v = jxa_json(&format!("{IN_FOLDER}{s}"), &json!({"pid": pid, "name": name, "ids": ids, "folder": folder}))?;
     v.as_str().map(String::from).ok_or_else(|| "Música no devolvió la playlist".into())
+}
+
+/// Mete en la carpeta `folder` las playlists indicadas que aún no estén en ella.
+/// Devuelve cuántas movió.
+pub fn move_to_folder(pids: &[String], folder: &str) -> R<usize> {
+    if pids.is_empty() {
+        return Ok(0);
+    }
+    let s = r#"function run(argv){const a=JSON.parse(argv[0]);const M=Application('Music');let n=0;
+for(const id of a.pids){const f=M.userPlaylists.whose({persistentID:id});if(f.length===0)continue;
+const p=f[0];let before=null;try{before=p.parent.persistentID();}catch(e){}
+inFolder(M,p,a.folder);let after=null;try{after=p.parent.persistentID();}catch(e){}if(before!==after)n++;}
+return JSON.stringify(n);}"#;
+    let v = jxa_json(&format!("{IN_FOLDER}{s}"), &json!({"pids": pids, "folder": folder}))?;
+    Ok(v.as_u64().unwrap_or(0) as usize)
 }
 
 /// Borra la playlist (solo la lista; las canciones siguen en la biblioteca).
@@ -104,15 +130,17 @@ const f=M.userPlaylists.whose({persistentID:argv[0]});if(f.length>0)M.delete(f[0
 }
 
 /// Pistas actuales de una playlist por nombre: (pid, ubicación). Con `create`, la crea si no
-/// existe; sin él (simulación, consultas), una playlist que no existe se ve vacía.
-pub fn playlist_tracks_by_name(name: &str, create: bool) -> R<Vec<(String, Option<String>)>> {
+/// existe y la mete en la carpeta `folder`; sin él (simulación, consultas), una playlist que
+/// no existe se ve vacía y nada se mueve.
+pub fn playlist_tracks_by_name(name: &str, create: bool, folder: &str) -> R<Vec<(String, Option<String>)>> {
     let s = r#"function run(argv){const M=Application('Music');const name=argv[0];
 const f=M.userPlaylists.whose({name:name})().filter(x=>!x.smart());
 if(f.length===0&&argv[1]!=='1')return '[]';
 const p=f.length>0?f[0]:M.make({new:'userPlaylist',withProperties:{name:name}});
-const t=p.fileTracks;if(t.length===0)return '[]';const i=t.persistentID(),l=t.location();
+if(argv[1]==='1')inFolder(M,p,argv[2]);const t=p.fileTracks;if(t.length===0)return '[]';const i=t.persistentID(),l=t.location();
 return JSON.stringify(i.map((x,k)=>[x,l[k]?l[k].toString():null]));}"#;
-    let v: Value = serde_json::from_str(&jxa(s, &[name, if create { "1" } else { "0" }])?).map_err(err)?;
+    let src = format!("{IN_FOLDER}{s}");
+    let v: Value = serde_json::from_str(&jxa(&src, &[name, if create { "1" } else { "0" }, folder])?).map_err(err)?;
     Ok(v.as_array()
         .into_iter()
         .flatten()

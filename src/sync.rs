@@ -67,6 +67,11 @@ pub fn run(dry: bool, log: &mut dyn FnMut(String)) -> R<String> {
                 parts.push("automáticas: error".into());
             }
         }
+        if !dry {
+            if let Err(e) = organize_folders(log) {
+                log(format!("Carpetas de Música: {e}"));
+            }
+        }
         if cfg.lyrics_enabled && !dry {
             util::progress("Buscando letras…");
             let targets = managed_tracks(&cfg);
@@ -119,7 +124,7 @@ pub fn with_library<T>(f: impl FnOnce(&[music::LibTrack]) -> R<T>) -> R<T> {
 pub fn managed_tracks(cfg: &Config) -> HashSet<String> {
     let mut s: HashSet<String> = cfg.spotify.iter().filter(|e| e.enabled).flat_map(|e| e.last_ids.iter().cloned()).collect();
     if cfg.singles_enabled {
-        if let Ok(pl) = music::playlist_tracks_by_name(&cfg.singles_playlist, false) {
+        if let Ok(pl) = music::playlist_tracks_by_name(&cfg.singles_playlist, false, "") {
             s.extend(pl.into_iter().map(|x| x.0));
         }
     }
@@ -150,6 +155,31 @@ pub fn auto_count(file: &str) -> usize {
     auto_ids(file).len()
 }
 
+/// Coloca cada playlist en su carpeta de Música: las de Spotify en «Spotify» y las que
+/// genera iPodKit en «iPodKit». Así también se ordenan las que ya existían antes.
+fn organize_folders(log: &mut dyn FnMut(String)) -> R<()> {
+    let cfg = config::load(); // releída: spotify_lists acaba de guardar los pid nuevos
+    let spotify: Vec<String> = cfg
+        .spotify
+        .iter()
+        .filter(|e| e.enabled && !e.music_pid.is_empty())
+        .map(|e| e.music_pid.clone())
+        .collect();
+    let ours: Vec<String> = std::iter::once("top.json")
+        .chain(AUTO.iter().map(|a| a.0))
+        .filter_map(|f| util::read_json(f)?["pid"].as_str().map(String::from))
+        .filter(|p| !p.is_empty())
+        .collect();
+    let n = music::move_to_folder(&spotify, FOLDER_SPOTIFY)? + music::move_to_folder(&ours, FOLDER_IPODKIT)?;
+    if n > 0 {
+        log(format!(
+            "  → {} a sus carpetas de Música («{FOLDER_IPODKIT}» y «{FOLDER_SPOTIFY}»)",
+            util::plural(n, "playlist movida", "playlists movidas")
+        ));
+    }
+    Ok(())
+}
+
 /// Rellena la playlist automática cuyo estado está en `file` (la crea si no existe).
 /// Devuelve si cambió algo.
 fn fill_auto(file: &str, name: &str, ids: &[String], dry: bool, log: &mut dyn FnMut(String)) -> R<bool> {
@@ -159,7 +189,7 @@ fn fill_auto(file: &str, name: &str, ids: &[String], dry: bool, log: &mut dyn Fn
     if dry || ids.is_empty() || (exists && ids == auto_ids(file).as_slice() && state["name"].as_str() == Some(name)) {
         return Ok(false);
     }
-    let pid = music::fill_playlist(if exists { &old_pid } else { "" }, name, ids)?;
+    let pid = music::fill_playlist(if exists { &old_pid } else { "" }, name, ids, FOLDER_IPODKIT)?;
     util::write_json(file, &json!({"pid": pid, "ids": ids, "name": name}))?;
     log(format!("  → «{name}» actualizada en Música ({})", util::plural(ids.len(), "canción", "canciones")));
     Ok(true)
@@ -182,6 +212,11 @@ fn drop_auto(file: &str, dry: bool, log: &mut dyn FnMut(String)) -> R<()> {
 
 // ---------- Redescubre, Recién añadidas, Sin escuchar ----------
 /// (fichero de estado, nombre en Música, tamaño)
+/// Carpetas de Música donde van las playlists, para no mezclar las de Spotify con las
+/// que genera iPodKit.
+pub const FOLDER_IPODKIT: &str = "iPodKit";
+pub const FOLDER_SPOTIFY: &str = "Spotify";
+
 pub const AUTO: [(&str, &str, usize); 3] = [
     ("auto_redisc.json", "Redescubre", 30),
     ("auto_recent.json", "Recién añadidas", 50),
@@ -308,7 +343,7 @@ fn singles(cfg: &Config, lib: &[music::LibTrack], dry: bool, log: &mut dyn FnMut
         .iter()
         .filter_map(|t| Some((inode(Path::new(t.location.as_ref()?))?, t)))
         .collect();
-    let pl = music::playlist_tracks_by_name(&cfg.singles_playlist, !dry)?;
+    let pl = music::playlist_tracks_by_name(&cfg.singles_playlist, !dry, FOLDER_IPODKIT)?;
     let pl_pids: HashSet<&str> = pl.iter().map(|x| x.0.as_str()).collect();
 
     // Recordamos qué pistas de la playlist venían de la carpeta, porque Música deja de
@@ -473,7 +508,7 @@ fn spotify_lists(cfg: &Config, lib: &[music::LibTrack], dry: bool, log: &mut dyn
         };
         let mut pid = current.map(|c| c.0.clone()).unwrap_or_default();
         if needs && !dry {
-            pid = music::fill_playlist(&pid, &name, &found)?;
+            pid = music::fill_playlist(&pid, &name, &found, FOLDER_SPOTIFY)?;
             updated += 1;
             log(format!("  → «{name}» actualizada en Música"));
         }

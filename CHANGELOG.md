@@ -7,6 +7,11 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- Las playlists van en carpetas de Música: «iPodKit» para las automáticas y «Spotify» para las de Spotify. Las que ya existían se mueven solas.
+- Dependencias: md-5 0.11, sha2 0.11 y rusqlite 0.43.
+
 ## [0.4.0] - 2026-12-09
 
 ### Añadido

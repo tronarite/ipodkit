@@ -59,10 +59,12 @@ iPodKit es una app nativa para macOS escrita en Rust (AppKit a través de [objc2
    - **«Recién añadidas»**: las 50 últimas canciones que han entrado en tu biblioteca.
    - **«Sin escuchar»**: hasta 50 canciones que nunca has puesto, empezando por las más nuevas.
    - **«Singles»**: todo lo que haya en una carpeta (por defecto `~/Music/Singles`). Añade lo nuevo y quita de la playlist lo que borres de la carpeta.
+
+   Para no mezclarlas, en Música las playlists automáticas van en la carpeta **«iPodKit»** y las de Spotify en la carpeta **«Spotify»**. Las que ya existían se mueven solas en la siguiente actualización. Tus otras playlists no se tocan.
 6. **Letras.** Busca en [LRCLIB](https://lrclib.net) (gratis y sin clave) la letra de las canciones de esas playlists que no la tienen y la guarda en Música. **Nunca sobrescribe una letra que ya exista.** Las que no encuentra se vuelven a buscar pasados 30 días.
 7. **Notificaciones**: escuchas enviadas, cambios en las playlists, errores y el aviso de los 14 días. Se envían con UserNotifications y el icono de la app si macOS lo permite. Con la firma *ad hoc* que se usa por defecto, macOS no lo permite, y entonces se envían sin icono (ver [las preguntas frecuentes](#preguntas-frecuentes-y-problemas)).
 
-Después, sincroniza el iPod desde Finder como siempre: las playlists y las letras llegan al iPod en esa sincronización.
+Después, sincroniza el iPod desde Finder como siempre: las playlists y las letras llegan al iPod en esa sincronización. Si en Finder eliges qué playlists sincronizar, marca las carpetas «iPodKit» y «Spotify» y entrarán todas sus listas, también las nuevas.
 
 ## Requisitos
 
