@@ -5,7 +5,7 @@ edition = "2021"
 description = "Scrobbler de iPod a Last.fm e importador de playlists de Spotify a Música"
 
 [dependencies]
-ureq = { version = "2", default-features = false, features = ["native-tls"] }
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
 native-tls = "0.2"
 serde_json = "1"
 rusqlite = "0.43"
