@@ -7,6 +7,10 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Añadido
+
+- Opción **«Agrupar los Singles en un solo álbum»**: en el iPod dejan de salir como álbumes de una canción. Se puede deshacer, y Last.fm sigue recibiendo el álbum original.
+
 ## [0.5.0] - 2026-12-09
 
 ### Añadido

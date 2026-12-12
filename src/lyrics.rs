@@ -2,6 +2,7 @@
 //! que no tienen. Nunca pisa una letra que ya exista.
 
 use crate::music::{self, NoLyrics};
+use crate::singles;
 use crate::util::{self, R};
 use serde_json::{json, Value};
 use std::collections::HashSet;
@@ -65,8 +66,16 @@ fn find(t: &NoLyrics) -> R<Option<String>> {
 pub fn run(only: Option<&HashSet<String>>, cap: usize, log: &mut dyn FnMut(String)) -> R<String> {
     let mut tried: Value = util::read_json("lyrics_tried.json").unwrap_or(json!({}));
     let now = util::now();
+    let originals = singles::originals();
     let todo: Vec<NoLyrics> = music::without_lyrics()?
         .into_iter()
+        .map(|mut t| {
+            // LRCLIB busca por álbum: el de verdad, no el común de los Singles.
+            if let Some(o) = originals.iter().find(|o| o.pid == t.pid && o.group == t.album) {
+                t.album = o.tags.album.clone();
+            }
+            t
+        })
         .filter(|t| only.is_none_or(|s| s.contains(&t.pid)))
         .filter(|t| tried[t.pid.as_str()].as_i64().is_none_or(|ts| now - ts > RETRY_AFTER))
         .collect();

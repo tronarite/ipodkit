@@ -167,11 +167,14 @@ La ventana cubre casi todo. Algunas opciones solo se cambian a mano en `~/Librar
 |---|---|---|
 | `singles_dir` | `~/Music/Singles` | Carpeta de la playlist «Singles» (ruta completa). |
 | `singles_playlist` | `Singles` | Nombre de esa playlist en Música. |
+| `singles_group` | `false` | Pone las canciones de la carpeta en un único álbum (ver abajo). |
 | `top_playlist` | `En bucle` | Nombre de la playlist «En bucle». |
 | `top_size` | `30` | Número de canciones de «En bucle». |
 | `top_days` | `30` | Días de escuchas del iPod que cuentan para «En bucle». |
 
-Los interruptores de la ventana se guardan en `top_enabled`, `redisc_enabled`, `recent_enabled`, `unplayed_enabled`, `singles_enabled`, `lyrics_enabled`, `love_enabled` y `love_spotify`.
+Los interruptores de la ventana se guardan en `top_enabled`, `redisc_enabled`, `recent_enabled`, `unplayed_enabled`, `singles_enabled`, `singles_group`, `lyrics_enabled`, `love_enabled` y `love_spotify`.
+
+**Agrupar los Singles** (desactivado por defecto) cambia en Música el álbum y el artista del álbum de las canciones de la carpeta al nombre de la playlist, y borra su número de pista y de disco. Música escribe esos cambios en los archivos. Las etiquetas originales se guardan y se recuperan al desactivarlo; a Last.fm y a LRCLIB se les sigue enviando el álbum original.
 
 ## Uso
 
@@ -353,7 +356,7 @@ El fichero de escuchas del iPod no corresponde a su base de datos actual. Sincro
 <details>
 <summary><b>¿Puede borrar mis canciones o estropear mis playlists?</b></summary>
 
-No borra canciones de la biblioteca ni escribe en el iPod. Solo modifica las playlists que gestiona: las que crea a partir de Spotify, las automáticas y la de «Singles». Además, solo guarda letras en canciones que no tienen.
+No borra canciones de la biblioteca ni escribe en el iPod. Solo modifica las playlists que gestiona: las que crea a partir de Spotify, las automáticas y la de «Singles». Además, solo guarda letras en canciones que no tienen. La única etiqueta que cambia es la del álbum de los Singles, y solo si activas «Agrupar los Singles en un solo álbum».
 
 Si ya tienes una playlist con el mismo nombre que una de Spotify, iPodKit no la toca y crea otra llamada «Nombre (Spotify)». La excepción es «Singles»: si ya existe una playlist normal con ese nombre, iPodKit la usa y le añade canciones.
 

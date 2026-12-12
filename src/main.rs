@@ -7,6 +7,7 @@ mod lyrics;
 mod matcher;
 mod music;
 mod scrobble;
+mod singles;
 mod spotify;
 mod sync;
 mod ui;

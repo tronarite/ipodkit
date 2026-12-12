@@ -178,13 +178,15 @@ define_class!(
                 4 => c.singles_enabled = on,
                 5 => c.lyrics_enabled = on,
                 6 => c.love_enabled = on,
-                _ => c.love_spotify = on,
+                7 => c.love_spotify = on,
+                _ => c.singles_group = on,
             });
             self.refresh_info();
             let msg = match (tag, on) {
                 (7, true) if !spotify::can_like() => "Reconecta Spotify (en Conexiones) para poder guardar en «Me gusta».",
                 (6 | 7, true) => "Se aplicará la próxima vez que conectes el iPod.",
                 (0..=4, false) => "Esa playlist se quitará de Música en la próxima actualización (las canciones se quedan).",
+                (8, _) => "Se aplicará en la próxima actualización (⌘R) y llegará al iPod al sincronizar con Finder.",
                 (_, true) => "Se aplicará en la próxima actualización (⌘R).",
                 _ => "",
             };
@@ -740,6 +742,14 @@ impl Controller {
         c3.setContentHuggingPriority_forOrientation(750.0, NSLayoutConstraintOrientation::Vertical);
         in3.addArrangedSubview(&grid);
         match_width(&grid, &in3, 32.0);
+        let group_box = self.checkbox("Agrupar los Singles en un solo álbum", sel!(toggleFlag:), 8, cfg.singles_group);
+        group_box.setControlSize(NSControlSize::Small);
+        group_box.setFont(Some(&NSFont::systemFontOfSize(11.0)));
+        group_box.setToolTip(Some(&ns(
+            "Pone las canciones de la carpeta en un único álbum, para que no salgan como álbumes de una canción. \
+             Cambia sus etiquetas; al desmarcarlo se recuperan.",
+        )));
+        in3.addArrangedSubview(&group_box);
         right.addArrangedSubview(&c3);
         match_width(&c3, &right, 0.0);
 

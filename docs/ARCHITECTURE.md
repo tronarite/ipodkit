@@ -249,6 +249,7 @@ Todo está en `~/Library/Application Support/ipodkit/` y no hay secretos. Los JS
 | `lyrics_tried.json` | Canciones sin letra en LRCLIB y cuándo se buscaron. |
 | `loved.json` | Canciones marcadas por iPodKit en Last.fm y en Spotify. |
 | `singles_known.json` | Pistas de la playlist Singles que venían de la carpeta, con su ruta. |
+| `singles_tags.json` | Etiquetas originales de los Singles agrupados en un álbum. |
 | `stale_warned.json` | Cuándo se notificó por última vez el aviso de los 14 días. |
 | `covers/` | Portadas de las playlists de Spotify (JPEG de 96 px). |
 | `snapshot/` | Copia de los ficheros del iPod de la última lectura. |

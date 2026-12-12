@@ -1,7 +1,7 @@
 //! Mantiene Música al día: playlists de Spotify marcadas y la playlist de Singles.
 
 use crate::config::{self, Config};
-use crate::{covers, lyrics, matcher, music, scrobble, spotify, util};
+use crate::{covers, lyrics, matcher, music, scrobble, singles, spotify, util};
 use crate::util::{err, R};
 use serde_json::{json, Value};
 use std::{
@@ -20,7 +20,7 @@ fn inode(p: &Path) -> Option<(u64, u64)> {
 }
 
 fn has_work(c: &Config) -> bool {
-    c.singles_enabled || c.top_enabled || c.lyrics_enabled || c.redisc_enabled || c.recent_enabled || c.unplayed_enabled || c.spotify.iter().any(|e| e.enabled || e.removed || !e.music_pid.is_empty())
+    singles::has_grouped() || c.singles_enabled || c.top_enabled || c.lyrics_enabled || c.redisc_enabled || c.recent_enabled || c.unplayed_enabled || c.spotify.iter().any(|e| e.enabled || e.removed || !e.music_pid.is_empty())
 }
 
 /// Ejecuta la sincronización. `log` recibe el detalle línea a línea.
@@ -37,10 +37,24 @@ pub fn run(dry: bool, log: &mut dyn FnMut(String)) -> R<String> {
     }
     let res = with_library(|lib| {
         let mut parts = vec![];
+        // Al desactivar la agrupación (o Singles entero), cada canción recupera su álbum.
+        if !(cfg.singles_enabled && cfg.singles_group) {
+            if let Err(e) = singles::restore(dry, log) {
+                log(format!("Singles (álbum): {e}"));
+                parts.push("Singles: no se pudo desagrupar".into());
+            }
+        }
         if cfg.singles_enabled {
             // Sin carpeta de Singles no se para todo lo demás: se avisa y se sigue.
             if Path::new(&cfg.singles_dir).is_dir() {
-                parts.push(singles(&cfg, lib, dry, log)?);
+                parts.push(singles_list(&cfg, lib, dry, log)?);
+                if cfg.singles_group {
+                    // Si Música no deja cambiar las etiquetas, lo demás sigue.
+                    if let Err(e) = singles::group(&cfg, dry, log) {
+                        log(format!("Singles (álbum): {e}"));
+                        parts.push("Singles: no se pudo agrupar".into());
+                    }
+                }
             } else {
                 let dir = cfg.singles_dir.replace(&*util::home().to_string_lossy(), "~");
                 log(format!("Singles: no existe {dir} (créala o desactiva Singles)"));
@@ -315,7 +329,7 @@ pub fn top(cfg: &Config, lib: &[music::LibTrack], dry: bool, log: &mut dyn FnMut
 }
 
 // ---------- Singles ----------
-fn singles(cfg: &Config, lib: &[music::LibTrack], dry: bool, log: &mut dyn FnMut(String)) -> R<String> {
+fn singles_list(cfg: &Config, lib: &[music::LibTrack], dry: bool, log: &mut dyn FnMut(String)) -> R<String> {
     let dir = Path::new(&cfg.singles_dir);
     let dir_ino = inode(dir).ok_or_else(|| format!("no encuentro la carpeta {}", dir.display()))?;
     let now = SystemTime::now();

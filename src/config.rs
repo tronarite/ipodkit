@@ -28,6 +28,8 @@ pub struct Config {
     pub singles_enabled: bool,
     pub singles_dir: String,
     pub singles_playlist: String,
+    /// Poner las canciones de la carpeta en un único álbum (cambia sus etiquetas).
+    pub singles_group: bool,
     pub spotify: Vec<SpEntry>,
     /// «En bucle»: lo que más escuchas últimamente (Spotify + iPod).
     pub top_enabled: bool,
@@ -62,6 +64,7 @@ impl Default for Config {
             singles_enabled: true,
             singles_dir: util::home().join("Music/Singles").to_string_lossy().into_owned(),
             singles_playlist: "Singles".into(),
+            singles_group: false,
             spotify: vec![],
             top_enabled: true,
             top_playlist: "En bucle".into(),
@@ -96,6 +99,7 @@ pub fn load() -> Config {
         singles_enabled: v["singles_enabled"].as_bool().unwrap_or(d.singles_enabled),
         singles_dir: v["singles_dir"].as_str().map(String::from).unwrap_or(d.singles_dir),
         singles_playlist: v["singles_playlist"].as_str().map(String::from).unwrap_or(d.singles_playlist),
+        singles_group: v["singles_group"].as_bool().unwrap_or(d.singles_group),
         spotify: v["spotify"]
             .as_array()
             .into_iter()
@@ -158,7 +162,7 @@ pub fn save(c: &Config) -> R<()> {
         "config.json",
         &json!({
             "singles_enabled": c.singles_enabled, "singles_dir": c.singles_dir,
-            "singles_playlist": c.singles_playlist, "spotify": sp,
+            "singles_playlist": c.singles_playlist, "singles_group": c.singles_group, "spotify": sp,
             "top_enabled": c.top_enabled, "top_playlist": c.top_playlist,
             "top_days": c.top_days, "top_size": c.top_size, "lyrics_enabled": c.lyrics_enabled,
             "love_enabled": c.love_enabled, "love_spotify": c.love_spotify,

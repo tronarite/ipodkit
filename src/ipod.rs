@@ -1,6 +1,7 @@
 //! Lectura (solo lectura) de la base de datos y del registro de escuchas del iPod.
 //! Nunca se escribe nada en el iPod: se copian los ficheros y se trabaja con la copia.
 
+use crate::singles;
 use crate::util::{self, err, R};
 use flate2::read::ZlibDecoder;
 use md5::{Digest, Md5};
@@ -283,6 +284,7 @@ fn load_meta(s: &Snap) -> R<HashMap<u64, Meta>> {
         return Err("este iPod no tiene Library.itdb (modelo no soportado)".into());
     }
     let c = Connection::open_with_flags(&p, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(err)?;
+    let originals = singles::originals();
     let mut st = c
         .prepare("SELECT pid, title, artist, album, album_artist, total_time_ms FROM item")
         .map_err(err)?;
@@ -290,14 +292,21 @@ fn load_meta(s: &Snap) -> R<HashMap<u64, Meta>> {
         .query_map([], |r| {
             let artist: Option<String> = r.get(2)?;
             let album_artist: Option<String> = r.get(4)?;
-            let aa = album_artist.unwrap_or_default();
+            let title = r.get::<_, Option<String>>(1)?.unwrap_or_default();
+            let mut album = r.get::<_, Option<String>>(3)?.unwrap_or_default();
+            let mut aa = album_artist.unwrap_or_default();
             let artist = artist.filter(|a| !a.is_empty()).unwrap_or_else(|| aa.clone());
+            // Singles agrupados: a Last.fm va su álbum de verdad, y el artista se calcula con él.
+            if let Some(o) = singles::original_of(&originals, &title, &artist, &album) {
+                album = o.album.clone();
+                aa = o.album_artist.clone();
+            }
             Ok((
                 r.get::<_, i64>(0)? as u64,
                 Meta {
-                    title: r.get::<_, Option<String>>(1)?.unwrap_or_default(),
+                    title,
                     artist: main_artist(&artist, &aa),
-                    album: r.get::<_, Option<String>>(3)?.unwrap_or_default(),
+                    album,
                     dur_ms: r.get::<_, Option<f64>>(5)?.unwrap_or(0.0) as u64,
                 },
             ))

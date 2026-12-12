@@ -1,5 +1,6 @@
 //! Acceso a la app Música mediante JavaScript for Automation (osascript).
 
+use crate::singles::Tags;
 use crate::util::{err, R};
 use serde_json::{json, Value};
 use std::process::Command;
@@ -198,4 +199,52 @@ pub fn set_lyrics(items: &[(String, String)]) -> R<()> {
     let s = r#"function run(argv){const a=JSON.parse(argv[0]);const lib=Application('Music').libraryPlaylists[0];
 for(const [id,txt] of a){const f=lib.tracks.whose({persistentID:id});if(f.length>0){f[0].lyrics=txt;}}return '1';}"#;
     jxa_json(s, &json!(items)).map(|_| ())
+}
+
+pub struct TrackTags {
+    pub pid: String,
+    pub location: String,
+    pub title: String,
+    pub artist: String,
+    pub tags: Tags,
+}
+
+/// Álbum y numeración de las canciones de la biblioteca que tienen fichero.
+pub fn track_tags() -> R<Vec<TrackTags>> {
+    let s = r#"function run(){const t=Application('Music').libraryPlaylists[0].fileTracks;
+if(t.length===0)return '[]';const i=t.persistentID(),l=t.location(),n=t.name(),a=t.artist(),b=t.album(),
+aa=t.albumArtist(),tn=t.trackNumber(),dn=t.discNumber();const out=[];
+for(let k=0;k<i.length;k++){if(l[k])out.push([i[k],l[k].toString(),n[k],a[k],b[k],aa[k],tn[k],dn[k]]);}
+return JSON.stringify(out);}"#;
+    let v: Value = serde_json::from_str(&jxa(s, &[])?).map_err(err)?;
+    let text = |x: &Value| x.as_str().unwrap_or("").to_string();
+    Ok(v.as_array()
+        .into_iter()
+        .flatten()
+        .map(|r| TrackTags {
+            pid: text(&r[0]),
+            location: text(&r[1]),
+            title: text(&r[2]),
+            artist: text(&r[3]),
+            tags: Tags {
+                album: text(&r[4]),
+                album_artist: text(&r[5]),
+                track: r[6].as_u64().unwrap_or(0),
+                disc: r[7].as_u64().unwrap_or(0),
+            },
+        })
+        .collect())
+}
+
+/// Cambia álbum, artista del álbum y números de pista y disco (persistent ID, etiquetas).
+/// Música también lo escribe en el fichero.
+pub fn set_tags(items: &[(String, Tags)]) -> R<()> {
+    let s = r#"function run(argv){const a=JSON.parse(argv[0]);const lib=Application('Music').libraryPlaylists[0];
+for(const x of a){const f=lib.tracks.whose({persistentID:x.pid});if(f.length===0)continue;const t=f[0];
+t.album=x.album;t.albumArtist=x.albumArtist;t.trackNumber=x.track;t.discNumber=x.disc;}return '1';}"#;
+    let v: Vec<Value> = items
+        .iter()
+        .map(|(pid, t)| json!({"pid": pid, "album": t.album, "albumArtist": t.album_artist, "track": t.track, "disc": t.disc}))
+        .collect();
+    jxa_json(s, &json!(v)).map(|_| ())
 }
