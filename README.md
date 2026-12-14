@@ -79,7 +79,7 @@ Después, sincroniza el iPod desde Finder como siempre: las playlists y las letr
 
 ### Con el instalador (sin compilar nada)
 
-1. Descarga **`iPodKit-0.5.0.dmg`** de la [última versión](https://github.com/tronarite/ipodkit/releases/latest).
+1. Descarga **`iPodKit-0.6.0.dmg`** de la [última versión](https://github.com/tronarite/ipodkit/releases/latest).
 2. Ábrelo y arrastra **iPodKit** a **Aplicaciones**.
 3. La primera vez, haz **clic derecho en iPodKit › Abrir › Abrir**. La app no está firmada con un certificado de Apple, así que con doble clic macOS la bloquea. Si aun así no te deja abrirla, ve a **Ajustes del Sistema › Privacidad y seguridad**, baja hasta el aviso sobre iPodKit y pulsa **«Abrir igualmente»**. También puedes quitar la marca de cuarentena con `xattr -dr com.apple.quarantine /Applications/iPodKit.app`.
 4. Al abrirse, iPodKit se apunta él solo para arrancar cada vez que conectes el iPod. Sigue en [Configuración](#configuración) para conectar Last.fm y Spotify.

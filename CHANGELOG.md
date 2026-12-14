@@ -7,6 +7,8 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [0.6.0] - 2026-12-14
+
 ### Cambiado
 
 - **Singles sin carpeta**: son las canciones que están sin su álbum en Música. Cuando vuelve el álbum, salen de la playlist y recuperan su etiqueta. La playlist «Singles» refleja solo esa regla: lo que se añada a mano sale en la siguiente actualización. Si un álbum no dice cuántas pistas tiene, se consulta en Spotify o en el catálogo de iTunes.
@@ -63,5 +65,7 @@ Versión anterior a la publicación del repositorio (sin fecha ni etiqueta).
 - **Ventana nativa** (AppKit) para gestionar playlists y opciones.
 - **Agente de launchd** que se ejecuta al montar el iPod.
 
-[Sin publicar]: https://github.com/tronarite/ipodkit/compare/v0.4.0...HEAD
+[Sin publicar]: https://github.com/tronarite/ipodkit/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/tronarite/ipodkit/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/tronarite/ipodkit/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/tronarite/ipodkit/releases/tag/v0.4.0
