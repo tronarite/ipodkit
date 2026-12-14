@@ -24,8 +24,8 @@ El diseño limita lo que puede salir mal. Según el código, iPodKit:
 
 - **nunca escribe en el iPod**: copia sus ficheros a tu Mac y trabaja con la copia;
 - **nunca borra canciones de tu biblioteca de Música**;
-- **solo modifica las playlists que gestiona**: las que crea a partir de Spotify, las automáticas («En bucle», «Redescubre», «Recién añadidas», «Sin escuchar») y la de Singles. Si ya tienes una playlist con el nombre de una de Spotify, crea otra llamada «Nombre (Spotify)». La excepción es Singles: si ya existe una playlist normal con ese nombre, la usa;
-- **solo cambia etiquetas si activas «Agrupar los Singles»** (álbum, artista del álbum y números de pista y disco de las canciones de esa carpeta), y guarda las originales para devolverlas;
+- **solo modifica las playlists que gestiona**: las que crea a partir de Spotify, las automáticas («En bucle», «Redescubre», «Recién añadidas», «Sin escuchar») y la de Singles. Si ya tienes una playlist con el nombre de una de Spotify, crea otra llamada «Nombre (Spotify)». La excepción es Singles: si ya existe una playlist normal con ese nombre, la usa y saca de ella lo que no sea un single;
+- **solo cambia etiquetas si activas «Agrupar los Singles»** (álbum, artista del álbum y números de pista y disco de los singles), y guarda las originales para devolverlas;
 - **solo escribe letras en canciones que no tienen**, y nunca sobrescribe una que ya exista;
 - **solo quita «Me encanta» en Last.fm a las canciones que marcó él**, y nunca deshace los «Me gusta» de Spotify;
 - **guarda tus claves y sesiones solo en el Llavero de macOS**.

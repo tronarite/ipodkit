@@ -181,17 +181,8 @@ Si conectaste con una versión que pedía menos permisos, la ventana muestra «f
 
 - **Playlists de Spotify**: con la Web API conectada, la ventana muestra todas tus playlists sin marcar. Marca las que quieras en el iPod. Las playlists pegadas a mano aparecen ya marcadas.
 - **Playlists automáticas**: «En bucle», «Redescubre», «Recién añadidas» y «Sin escuchar» vienen activadas. Desactiva las que no quieras.
-> [!WARNING]
-> **Crea la carpeta de Singles o desactiva «Singles» en la ventana.** «Singles» viene activada; si su carpeta no existe, iPodKit lo avisa («Singles: falta la carpeta») y sigue con las playlists de Spotify, las automáticas y las letras. Basta con crearla vacía: `mkdir -p ~/Music/Singles`.
-
-- **Singles**: crea la carpeta `~/Music/Singles` (o la que indiques en `singles_dir` dentro de `config.json`) y mete ahí archivos de audio (`mp3`, `m4a`, `aac`, `wav`, `aif`, `aiff` o `m4b`). iPodKit los añade a Música y a la playlist «Singles». Si borras un archivo de la carpeta, sale de la playlist. Los archivos ocultos y los modificados hace menos de un minuto se ignoran hasta la siguiente actualización.
+- **Singles**: no hace falta ninguna carpeta. iPodKit mira la biblioteca de Música y pone en la playlist «Singles» las canciones que están sin su álbum. Un álbum está si tienes tres o más canciones suyas y son más de la mitad de sus pistas (según los números de pista), o dos que sean el disco entero. Cuando llega el resto, salen de ella. La playlist refleja solo esa regla: lo que añadas a mano sale en la siguiente actualización.
 - **Letras**: vienen activadas. Se buscan para las canciones de todas las playlists anteriores.
-
-Para cambiar la carpeta de Singles, cierra la ventana y edita `~/Library/Application Support/ipodkit/config.json`:
-
-```json
-"singles_dir": "/Users/tu-usuario/Music/Singles"
-```
 
 ## 7. Comprobar que todo funciona
 

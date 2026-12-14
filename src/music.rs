@@ -1,7 +1,7 @@
 //! Acceso a la app Música mediante JavaScript for Automation (osascript).
 
 use crate::singles::Tags;
-use crate::util::{err, R};
+use crate::util::{self, err, R};
 use serde_json::{json, Value};
 use std::process::Command;
 
@@ -10,7 +10,6 @@ pub struct LibTrack {
     pub title: String,
     pub artist: String,
     pub dur: f64, // segundos
-    pub location: Option<String>,
     /// Reproducciones según Música (las del iPod llegan al sincronizar con Finder).
     pub played: u32,
     /// Última reproducción y fecha de alta en la biblioteca (unix; 0 = nunca / desconocida).
@@ -50,9 +49,9 @@ pub fn quit() {
 
 pub fn library() -> R<Vec<LibTrack>> {
     let s = r#"function run(){const M=Application('Music');const t=M.libraryPlaylists[0].fileTracks;
-if(t.length===0)return '[]';const i=t.persistentID(),n=t.name(),a=t.artist(),d=t.duration(),l=t.location();
+if(t.length===0)return '[]';const i=t.persistentID(),n=t.name(),a=t.artist(),d=t.duration();
 const pc=t.playedCount(),pd=t.playedDate(),da=t.dateAdded();const s=x=>x?Math.floor(x.getTime()/1000):0;
-return JSON.stringify(i.map((x,k)=>[x,n[k],a[k],d[k],l[k]?l[k].toString():null,pc[k],s(pd[k]),s(da[k])]));}"#;
+return JSON.stringify(i.map((x,k)=>[x,n[k],a[k],d[k],pc[k],s(pd[k]),s(da[k])]));}"#;
     let v: Value = serde_json::from_str(&jxa(s, &[])?).map_err(err)?;
     Ok(v.as_array()
         .map(|a| {
@@ -62,10 +61,9 @@ return JSON.stringify(i.map((x,k)=>[x,n[k],a[k],d[k],l[k]?l[k].toString():null,p
                     title: r[1].as_str().unwrap_or("").into(),
                     artist: r[2].as_str().unwrap_or("").into(),
                     dur: r[3].as_f64().unwrap_or(0.0),
-                    location: r[4].as_str().map(String::from),
-                    played: r[5].as_u64().unwrap_or(0) as u32,
-                    played_at: r[6].as_i64().unwrap_or(0),
-                    added: r[7].as_i64().unwrap_or(0),
+                    played: r[4].as_u64().unwrap_or(0) as u32,
+                    played_at: r[5].as_i64().unwrap_or(0),
+                    added: r[6].as_i64().unwrap_or(0),
                 })
                 .collect()
         })
@@ -149,18 +147,17 @@ return JSON.stringify(i.map((x,k)=>[x,l[k]?l[k].toString():null]));}"#;
         .collect())
 }
 
-/// Añade ficheros nuevos (a la biblioteca y a la playlist), mete en la playlist pistas que
-/// ya estaban en la biblioteca y quita de la playlist (no de la biblioteca) las indicadas.
-pub fn apply_playlist_changes(name: &str, add_files: &[String], dup: &[String], remove: &[String]) -> R<()> {
+/// Mete en la playlist pistas de la biblioteca y quita de la playlist (no de la biblioteca)
+/// las indicadas.
+pub fn apply_playlist_changes(name: &str, add: &[String], remove: &[String]) -> R<()> {
     let s = r#"function run(argv){const a=JSON.parse(argv[0]);const M=Application('Music');
 const p=M.userPlaylists.whose({name:a.name})().filter(x=>!x.smart())[0];const lib=M.libraryPlaylists[0];
-for(const f of a.add){M.add(Path(f),{to:p});}
-for(const id of a.dup){const t=lib.tracks.whose({persistentID:id});if(t.length>0)M.duplicate(t[0],{to:p});}
+for(const id of a.add){const t=lib.tracks.whose({persistentID:id});if(t.length>0)M.duplicate(t[0],{to:p});}
 for(const id of a.remove){const t=p.tracks.whose({persistentID:id});if(t.length>0)M.delete(t[0]);}
 return '1';}"#;
     jxa_json(
         s,
-        &json!({"name": name, "add": add_files, "dup": dup, "remove": remove}),
+        &json!({"name": name, "add": add, "remove": remove}),
     )
     .map(|_| ())
 }
@@ -201,20 +198,23 @@ for(const [id,txt] of a){const f=lib.tracks.whose({persistentID:id});if(f.length
     jxa_json(s, &json!(items)).map(|_| ())
 }
 
+#[derive(Clone)]
 pub struct TrackTags {
     pub pid: String,
     pub location: String,
     pub title: String,
     pub artist: String,
     pub tags: Tags,
+    /// Pistas que tiene el disco según sus etiquetas (0: no lo dice).
+    pub total: u64,
 }
 
-/// Álbum y numeración de las canciones de la biblioteca que tienen fichero.
+/// Álbum y numeración de las canciones de la biblioteca (ubicación vacía si falta el fichero).
 pub fn track_tags() -> R<Vec<TrackTags>> {
     let s = r#"function run(){const t=Application('Music').libraryPlaylists[0].fileTracks;
 if(t.length===0)return '[]';const i=t.persistentID(),l=t.location(),n=t.name(),a=t.artist(),b=t.album(),
-aa=t.albumArtist(),tn=t.trackNumber(),dn=t.discNumber();const out=[];
-for(let k=0;k<i.length;k++){if(l[k])out.push([i[k],l[k].toString(),n[k],a[k],b[k],aa[k],tn[k],dn[k]]);}
+aa=t.albumArtist(),tn=t.trackNumber(),dn=t.discNumber(),tc=t.trackCount();const out=[];
+for(let k=0;k<i.length;k++){out.push([i[k],l[k]?l[k].toString():'',n[k],a[k],b[k],aa[k],tn[k],dn[k],tc[k]]);}
 return JSON.stringify(out);}"#;
     let v: Value = serde_json::from_str(&jxa(s, &[])?).map_err(err)?;
     let text = |x: &Value| x.as_str().unwrap_or("").to_string();
@@ -232,6 +232,7 @@ return JSON.stringify(out);}"#;
                 track: r[6].as_u64().unwrap_or(0),
                 disc: r[7].as_u64().unwrap_or(0),
             },
+            total: r[8].as_u64().unwrap_or(0),
         })
         .collect())
 }
@@ -246,5 +247,10 @@ t.album=x.album;t.albumArtist=x.albumArtist;t.trackNumber=x.track;t.discNumber=x
         .iter()
         .map(|(pid, t)| json!({"pid": pid, "album": t.album, "albumArtist": t.album_artist, "track": t.track, "disc": t.disc}))
         .collect();
-    jxa_json(s, &json!(v)).map(|_| ())
+    // Por tandas: la primera vez pueden ser cientos.
+    for chunk in v.chunks(50) {
+        util::progress("Cambiando álbumes en Música…");
+        jxa_json(s, &json!(chunk))?;
+    }
+    Ok(())
 }

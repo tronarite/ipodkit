@@ -26,7 +26,7 @@
 
 ## English summary
 
-iPodKit is a small native macOS app (Rust + AppKit, Apple Silicon, macOS 13+) for people who still use an iPod nano. When you plug the iPod in, a launchd agent reads a *copy* of its play log (it never writes to the iPod) and scrobbles your plays to Last.fm, queueing them if you're offline. It also turns 4–5★ ratings into Last.fm "loves", mirrors chosen Spotify playlists into Apple Music using only songs you already own, builds a few automatic playlists and fills in missing lyrics from LRCLIB. Nothing stays running in the background. You bring your own Last.fm API key (and, optionally, your own Spotify developer app). The UI and docs are Spanish-only, and it has only been tested on an iPod nano 5G. It was written by Claude via Claude Code: see [docs/AI.md](docs/AI.md).
+iPodKit is a small native macOS app (Rust + AppKit, Apple Silicon, macOS 13+) for people who still use an iPod nano. When you plug the iPod in, a launchd agent reads a *copy* of its play log (it never writes to the iPod) and scrobbles your plays to Last.fm, queueing them if you're offline. It also turns 4–5★ ratings into Last.fm "loves", mirrors chosen Spotify playlists into Apple Music using only songs you already own, builds a few automatic playlists fills in missing lyrics from LRCLIB and keeps a «Singles» playlist of songs you own without their album (checking track counts against Spotify or the iTunes catalogue). Nothing stays running in the background. You bring your own Last.fm API key (and, optionally, your own Spotify developer app). The UI and docs are Spanish-only, and it has only been tested on an iPod nano 5G. It was written by Claude via Claude Code: see [docs/AI.md](docs/AI.md).
 
 ## Índice
 
@@ -58,7 +58,7 @@ iPodKit es una app nativa para macOS escrita en Rust (AppKit a través de [objc2
    - **«Redescubre»**: hasta 30 canciones que has puesto al menos 2 veces y llevas al menos 30 días sin poner.
    - **«Recién añadidas»**: las 50 últimas canciones que han entrado en tu biblioteca.
    - **«Sin escuchar»**: hasta 50 canciones que nunca has puesto, empezando por las más nuevas.
-   - **«Singles»**: todo lo que haya en una carpeta (por defecto `~/Music/Singles`). Añade lo nuevo y quita de la playlist lo que borres de la carpeta.
+   - **«Singles»**: las canciones que están sin su álbum. Un álbum está si tienes tres o más canciones suyas y son más de la mitad de sus pistas (según los números de pista), o dos que sean el disco entero. Cuando llega el resto, salen de la playlist y, si las tenías agrupadas, recuperan su álbum.
 
    Para no mezclarlas, en Música las playlists automáticas van en la carpeta **«iPodKit»** y las de Spotify en la carpeta **«Spotify»**. Las que ya existían se mueven solas en la siguiente actualización. Tus otras playlists no se tocan.
 6. **Letras.** Busca en [LRCLIB](https://lrclib.net) (gratis y sin clave) la letra de las canciones de esas playlists que no la tienen y la guarda en Música. **Nunca sobrescribe una letra que ya exista.** Las que no encuentra se vuelven a buscar pasados 30 días.
@@ -111,7 +111,6 @@ Luego:
 1. Conecta el iPod y abre **iPodKit.app**. Acepta los avisos de permisos de macOS (ver [Permisos de macOS](#permisos-de-macos)).
 2. En **Conexiones**, pulsa **«Conectar»** junto a Last.fm. Si aún no has guardado tu API key y tu secreto, la ventana te los pide. Después se abre Last.fm en el navegador: pulsa «Permitir acceso».
 3. Opcional: pulsa **«Conectar…»** junto a Spotify y sigue las instrucciones.
-4. Crea la carpeta de Singles (`mkdir -p ~/Music/Singles`) o desactiva «Singles» en la ventana. Si no existe, iPodKit lo avisa y sigue con lo demás.
 
 La guía completa, con la configuración de Last.fm y Spotify paso a paso, está en [docs/INSTALL.md](docs/INSTALL.md).
 
@@ -165,16 +164,16 @@ La ventana cubre casi todo. Algunas opciones solo se cambian a mano en `~/Librar
 
 | Clave | Por defecto | Qué es |
 |---|---|---|
-| `singles_dir` | `~/Music/Singles` | Carpeta de la playlist «Singles» (ruta completa). |
 | `singles_playlist` | `Singles` | Nombre de esa playlist en Música. |
-| `singles_group` | `false` | Pone las canciones de la carpeta en un único álbum (ver abajo). |
+| `singles_group` | `false` | Pone los singles en un único álbum (ver abajo). |
+| `singles_catalog` | `true` | Consulta en Spotify o iTunes cuántas pistas tiene un álbum si Música no lo sabe. El total que pongas en Música manda. |
 | `top_playlist` | `En bucle` | Nombre de la playlist «En bucle». |
 | `top_size` | `30` | Número de canciones de «En bucle». |
 | `top_days` | `30` | Días de escuchas del iPod que cuentan para «En bucle». |
 
 Los interruptores de la ventana se guardan en `top_enabled`, `redisc_enabled`, `recent_enabled`, `unplayed_enabled`, `singles_enabled`, `singles_group`, `lyrics_enabled`, `love_enabled` y `love_spotify`.
 
-**Agrupar los Singles** (desactivado por defecto) cambia en Música el álbum y el artista del álbum de las canciones de la carpeta al nombre de la playlist, y borra su número de pista y de disco. Música escribe esos cambios en los archivos. Las etiquetas originales se guardan y se recuperan al desactivarlo; a Last.fm y a LRCLIB se les sigue enviando el álbum original.
+**Agrupar los Singles** (desactivado por defecto) cambia en Música el álbum y el artista del álbum de los singles al nombre de la playlist, y borra su número de pista y de disco. Música escribe esos cambios en los archivos. Las etiquetas originales se guardan y se recuperan cuando vuelve su álbum o al desactivarlo; a Last.fm y a LRCLIB se les sigue enviando el álbum original.
 
 ## Uso
 
@@ -254,6 +253,7 @@ iPodKit no tiene servidor propio ni telemetría. Solo habla con estos servicios,
 | **Spotify** (`open.spotify.com`, `api.spotify.com`, `accounts.spotify.com`) | El identificador de las playlists que añades. Con la Web API conectada, también se leen tus playlists, tus más escuchadas y tus escuchas recientes. Si activas «Me gusta», se busca cada canción por título y artista y se pide guardarla. | Al actualizar las playlists, «En bucle» y «Me gusta». |
 | **Servidor de imágenes de Spotify** | Se descargan las portadas de tus playlists, que se guardan en pequeño en `covers/`. | Al actualizar la lista de playlists. |
 | **LRCLIB** (`lrclib.net`) | Artista, título, álbum y duración de las canciones sin letra. | Al buscar letras. |
+| **Spotify** y, si no lo encuentra o no está conectado, **iTunes** (`itunes.apple.com`) | Artista y nombre de los álbumes de los que tienes varias canciones y cuyas etiquetas no dicen cuántas pistas tienen. Se desactiva con `singles_catalog`. | Al actualizar los Singles; cada álbum, una vez. |
 
 Nada más sale de tu Mac: tu biblioteca, tus valoraciones y tus ficheros se quedan en local. Durante el inicio de sesión de Spotify, iPodKit abre un pequeño servidor en `127.0.0.1:8888` para recibir la respuesta de Spotify. Solo se puede acceder a él desde tu Mac y se cierra al terminar.
 
@@ -301,12 +301,6 @@ Comprueba el estado con `ipodkit status` y revisa `~/Library/Application Support
 - el agente no está instalado (instálalo con `ipodkit install`);
 - falta el permiso de Volúmenes extraíbles;
 - el iPod está enchufado pero no montado como disco.
-</details>
-
-<details>
-<summary><b>Aparece «no encuentro la carpeta …» y no se actualiza ninguna playlist.</b></summary>
-
-«Singles» está activada pero su carpeta no existe: el resultado dice «Singles: falta la carpeta» y el resto se actualiza igual. Crea la carpeta (`mkdir -p ~/Music/Singles`, o la que pongas en `singles_dir`) o desactiva «Singles» en la ventana.
 </details>
 
 <details>
@@ -358,7 +352,7 @@ El fichero de escuchas del iPod no corresponde a su base de datos actual. Sincro
 
 No borra canciones de la biblioteca ni escribe en el iPod. Solo modifica las playlists que gestiona: las que crea a partir de Spotify, las automáticas y la de «Singles». Además, solo guarda letras en canciones que no tienen. La única etiqueta que cambia es la del álbum de los Singles, y solo si activas «Agrupar los Singles en un solo álbum».
 
-Si ya tienes una playlist con el mismo nombre que una de Spotify, iPodKit no la toca y crea otra llamada «Nombre (Spotify)». La excepción es «Singles»: si ya existe una playlist normal con ese nombre, iPodKit la usa y le añade canciones.
+Si ya tienes una playlist con el mismo nombre que una de Spotify, iPodKit no la toca y crea otra llamada «Nombre (Spotify)». La excepción es «Singles»: si ya existe una playlist normal con ese nombre, iPodKit la usa y la deja solo con las canciones que están sin su álbum (las demás salen de la playlist, no de la biblioteca).
 
 Con `--dry-run` puedes ver qué haría antes de que lo haga.
 </details>

@@ -167,13 +167,12 @@ pub fn notify(msg: &str) {
         .ok()
         .and_then(|p| fs::canonicalize(p).ok())
         .is_some_and(|p| p.to_string_lossy().contains(".app/Contents/MacOS/"));
-    if in_bundle {
-        if notify_native(msg) == Some(true) {
+    if in_bundle
+        && notify_native(msg) == Some(true) {
             return;
         }
         // Sin permiso de UserNotifications (firma «ad-hoc»): osascript, que sí se ve,
         // aunque con el icono del Editor de Scripts.
-    }
     let _ = Command::new("/usr/bin/osascript")
         .args([
             "-e", "on run argv",
@@ -259,7 +258,7 @@ fn local_tm(t: i64) -> libc::tm {
 
 /// Desfase de la zona horaria local respecto a UTC, en segundos, para el instante `t`.
 pub fn gmtoff(t: i64) -> i64 {
-    local_tm(t).tm_gmtoff as i64
+    local_tm(t).tm_gmtoff
 }
 
 pub fn fmt_local(t: i64) -> String {

@@ -1,4 +1,4 @@
-//! Configuración persistente: qué playlists de Spotify se exportan y la carpeta de Singles.
+//! Configuración persistente: qué playlists de Spotify se exportan y los Singles.
 
 use crate::util::{self, R};
 use serde_json::{json, Value};
@@ -26,10 +26,11 @@ pub struct SpEntry {
 #[derive(Clone, Debug)]
 pub struct Config {
     pub singles_enabled: bool,
-    pub singles_dir: String,
     pub singles_playlist: String,
-    /// Poner las canciones de la carpeta en un único álbum (cambia sus etiquetas).
+    /// Poner los singles en un único álbum (cambia sus etiquetas).
     pub singles_group: bool,
+    /// Preguntar al catálogo de iTunes cuántas pistas tienen los álbumes que no lo dicen.
+    pub singles_catalog: bool,
     pub spotify: Vec<SpEntry>,
     /// «En bucle»: lo que más escuchas últimamente (Spotify + iPod).
     pub top_enabled: bool,
@@ -62,9 +63,9 @@ impl Default for Config {
     fn default() -> Self {
         Config {
             singles_enabled: true,
-            singles_dir: util::home().join("Music/Singles").to_string_lossy().into_owned(),
             singles_playlist: "Singles".into(),
             singles_group: false,
+            singles_catalog: true,
             spotify: vec![],
             top_enabled: true,
             top_playlist: "En bucle".into(),
@@ -97,9 +98,9 @@ pub fn load() -> Config {
     let d = Config::default();
     Config {
         singles_enabled: v["singles_enabled"].as_bool().unwrap_or(d.singles_enabled),
-        singles_dir: v["singles_dir"].as_str().map(String::from).unwrap_or(d.singles_dir),
         singles_playlist: v["singles_playlist"].as_str().map(String::from).unwrap_or(d.singles_playlist),
         singles_group: v["singles_group"].as_bool().unwrap_or(d.singles_group),
+        singles_catalog: v["singles_catalog"].as_bool().unwrap_or(d.singles_catalog),
         spotify: v["spotify"]
             .as_array()
             .into_iter()
@@ -161,8 +162,7 @@ pub fn save(c: &Config) -> R<()> {
     util::write_json(
         "config.json",
         &json!({
-            "singles_enabled": c.singles_enabled, "singles_dir": c.singles_dir,
-            "singles_playlist": c.singles_playlist, "singles_group": c.singles_group, "spotify": sp,
+            "singles_enabled": c.singles_enabled,             "singles_playlist": c.singles_playlist, "singles_group": c.singles_group, "singles_catalog": c.singles_catalog, "spotify": sp,
             "top_enabled": c.top_enabled, "top_playlist": c.top_playlist,
             "top_days": c.top_days, "top_size": c.top_size, "lyrics_enabled": c.lyrics_enabled,
             "love_enabled": c.love_enabled, "love_spotify": c.love_spotify,

@@ -17,7 +17,7 @@ fn fold(c: char) -> char {
     }
 }
 
-fn squash(s: &str) -> String {
+pub fn squash(s: &str) -> String {
     s.chars().map(fold).filter(|c| c.is_alphanumeric()).collect()
 }
 
@@ -48,7 +48,7 @@ pub fn norm_title(s: &str) -> String {
 
 fn artist_parts(s: &str) -> Vec<String> {
     s.to_lowercase()
-        .split(|c| matches!(c, ',' | '/' | '&' | ';' | '+'))
+        .split([',', '/', '&', ';', '+'])
         .map(squash)
         .filter(|x| !x.is_empty())
         .collect()
@@ -103,7 +103,7 @@ pub fn match_each(lib: &[LibTrack], tracks: &[SpTrack]) -> Vec<Option<String>> {
 mod tests {
     use super::*;
     fn lt(pid: &str, t: &str, a: &str, d: f64) -> LibTrack {
-        LibTrack { pid: pid.into(), title: t.into(), artist: a.into(), dur: d, location: None, played: 0, played_at: 0, added: 0 }
+        LibTrack { pid: pid.into(), title: t.into(), artist: a.into(), dur: d, played: 0, played_at: 0, added: 0 }
     }
     fn sp(t: &str, a: &[&str], ms: u64) -> SpTrack {
         SpTrack { title: t.into(), artists: a.iter().map(|s| s.to_string()).collect(), dur_ms: ms }

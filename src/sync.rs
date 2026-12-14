@@ -1,23 +1,15 @@
 //! Mantiene Música al día: playlists de Spotify marcadas y la playlist de Singles.
 
 use crate::config::{self, Config};
-use crate::{covers, lyrics, matcher, music, scrobble, singles, spotify, util};
-use crate::util::{err, R};
-use serde_json::{json, Value};
+use crate::{catalog, covers, lyrics, matcher, music, scrobble, singles, spotify, util};
+use crate::util::R;
+use serde_json::json;
 use std::{
     collections::{HashMap, HashSet},
     fs,
-    os::unix::fs::MetadataExt,
-    path::Path,
     thread,
-    time::{Duration, SystemTime},
+    time::Duration,
 };
-
-const AUDIO: &[&str] = &["mp3", "m4a", "aac", "wav", "aif", "aiff", "m4b"];
-
-fn inode(p: &Path) -> Option<(u64, u64)> {
-    fs::metadata(p).ok().map(|m| (m.dev(), m.ino()))
-}
 
 fn has_work(c: &Config) -> bool {
     singles::has_grouped() || c.singles_enabled || c.top_enabled || c.lyrics_enabled || c.redisc_enabled || c.recent_enabled || c.unplayed_enabled || c.spotify.iter().any(|e| e.enabled || e.removed || !e.music_pid.is_empty())
@@ -39,27 +31,17 @@ pub fn run(dry: bool, log: &mut dyn FnMut(String)) -> R<String> {
         let mut parts = vec![];
         // Al desactivar la agrupación (o Singles entero), cada canción recupera su álbum.
         if !(cfg.singles_enabled && cfg.singles_group) {
-            if let Err(e) = singles::restore(dry, log) {
+            if let Err(e) = singles::restore(None, dry, log) {
                 log(format!("Singles (álbum): {e}"));
                 parts.push("Singles: no se pudo desagrupar".into());
             }
         }
         if cfg.singles_enabled {
-            // Sin carpeta de Singles no se para todo lo demás: se avisa y se sigue.
-            if Path::new(&cfg.singles_dir).is_dir() {
-                parts.push(singles_list(&cfg, lib, dry, log)?);
-                if cfg.singles_group {
-                    // Si Música no deja cambiar las etiquetas, lo demás sigue.
-                    if let Err(e) = singles::group(&cfg, dry, log) {
-                        log(format!("Singles (álbum): {e}"));
-                        parts.push("Singles: no se pudo agrupar".into());
-                    }
-                }
-            } else {
-                let dir = cfg.singles_dir.replace(&*util::home().to_string_lossy(), "~");
-                log(format!("Singles: no existe {dir} (créala o desactiva Singles)"));
-                parts.push("Singles: falta la carpeta".into());
-            }
+            // Un fallo aquí no debe parar lo demás.
+            parts.push(singles_list(&cfg, dry, log).unwrap_or_else(|e| {
+                log(format!("Singles: {e}"));
+                "Singles: error".into()
+            }));
         }
         if cfg.spotify.iter().any(|e| e.enabled || e.removed || !e.music_pid.is_empty()) {
             parts.push(spotify_lists(&cfg, lib, dry, log)?);
@@ -268,13 +250,13 @@ fn extra_lists(cfg: &Config, lib: &[music::LibTrack], dry: bool, log: &mut dyn F
             // Lo último que ha entrado en la biblioteca (Singles incluidos).
             1 => {
                 let mut v: Vec<_> = lib.iter().filter(|t| t.added > 0).collect();
-                v.sort_by(|a, b| b.added.cmp(&a.added));
+                v.sort_by_key(|t| std::cmp::Reverse(t.added));
                 v
             }
             // Lo que nunca has puesto (ni en el Mac ni, que sepamos, en el iPod); lo más nuevo primero.
             _ => {
                 let mut v: Vec<_> = lib.iter().filter(|t| t.played == 0 && !heard.contains(&t.pid)).collect();
-                v.sort_by(|a, b| b.added.cmp(&a.added));
+                v.sort_by_key(|t| std::cmp::Reverse(t.added));
                 v
             }
         };
@@ -329,91 +311,66 @@ pub fn top(cfg: &Config, lib: &[music::LibTrack], dry: bool, log: &mut dyn FnMut
 }
 
 // ---------- Singles ----------
-fn singles_list(cfg: &Config, lib: &[music::LibTrack], dry: bool, log: &mut dyn FnMut(String)) -> R<String> {
-    let dir = Path::new(&cfg.singles_dir);
-    let dir_ino = inode(dir).ok_or_else(|| format!("no encuentro la carpeta {}", dir.display()))?;
-    let now = SystemTime::now();
-    let mut files = Vec::new();
-    for e in fs::read_dir(dir).map_err(err)?.flatten() {
-        let name = e.file_name().to_string_lossy().into_owned();
-        // Ignora ocultos y ficheros a medio copiar por herramientas de sincronización.
-        if name.starts_with('.') || name.contains(".syncthing.") || name.contains("~syncthing~") {
-            continue;
-        }
-        let p = e.path();
-        let ext = p.extension().and_then(|x| x.to_str()).unwrap_or("").to_lowercase();
-        let Ok(m) = e.metadata() else { continue };
-        if !m.is_file() || !AUDIO.contains(&ext.as_str()) {
-            continue;
-        }
-        let fresh = m.modified().ok().and_then(|t| now.duration_since(t).ok()).is_some_and(|d| d.as_secs() < 60);
-        if fresh {
-            continue;
-        }
-        files.push((p.to_string_lossy().into_owned(), (m.dev(), m.ino())));
+/// Deja la playlist con las canciones que están sin su álbum y, si toca, las agrupa; las que
+/// han recuperado su álbum salen y vuelven a su etiqueta.
+fn singles_list(cfg: &Config, dry: bool, log: &mut dyn FnMut(String)) -> R<String> {
+    let tracks = music::track_tags()?;
+    // Con la biblioteca vacía (o mal leída) se vaciaría la playlist.
+    if tracks.is_empty() {
+        log("Singles: Música no ha devuelto ninguna canción; no se toca nada".into());
+        return Ok("Singles: biblioteca vacía".into());
+    }
+    let mut originals = singles::originals();
+    singles::adopt(&mut originals, &tracks);
+    if !dry {
+        singles::save(&originals)?;
+    }
+    let mut catalog = cfg.singles_catalog.then(catalog::Catalog::load);
+    let single = singles::classify(&originals, &tracks, &cfg.singles_playlist, &mut |album, artist, at_least| {
+        catalog.as_mut()?.total(album, artist, at_least, &mut *log)
+    });
+    if let Some(n) = catalog.map(|c| c.pending).filter(|&n| n > 0) {
+        log(format!("Singles: quedan {n} álbumes por consultar en Spotify o iTunes; se miran en las siguientes actualizaciones"));
     }
 
-    let lib_by_ino: HashMap<(u64, u64), &music::LibTrack> = lib
-        .iter()
-        .filter_map(|t| Some((inode(Path::new(t.location.as_ref()?))?, t)))
-        .collect();
     let pl = music::playlist_tracks_by_name(&cfg.singles_playlist, !dry, FOLDER_IPODKIT)?;
     let pl_pids: HashSet<&str> = pl.iter().map(|x| x.0.as_str()).collect();
+    let by_pid: HashMap<&str, &music::TrackTags> = tracks.iter().map(|t| (t.pid.as_str(), t)).collect();
+    let name = |pid: &str| by_pid.get(pid).map_or_else(String::new, |t| format!("{} — {}", t.artist, t.title));
 
-    // Recordamos qué pistas de la playlist venían de la carpeta, porque Música deja de
-    // dar su ubicación cuando se borra el fichero.
-    let mut known: Value = util::read_json("singles_known.json").unwrap_or(json!({}));
-    for (pid, loc) in &pl {
-        if let Some(loc) = loc {
-            let lp = Path::new(loc);
-            if lp.parent().and_then(inode) == Some(dir_ino) {
-                known[pid.as_str()] = json!(loc);
-            }
-        }
+    let add: Vec<String> = tracks
+        .iter()
+        .filter(|t| !t.location.is_empty() && single.contains(&t.pid) && !pl_pids.contains(t.pid.as_str()))
+        .map(|t| t.pid.clone())
+        .collect();
+    let remove: Vec<String> = pl.iter().filter(|x| !single.contains(&x.0)).map(|x| x.0.clone()).collect();
+    for pid in &add {
+        log(format!("  Singles + {}", name(pid)));
     }
-
-    let (mut add, mut dup) = (Vec::new(), Vec::new());
-    for (path, ino) in &files {
-        match lib_by_ino.get(ino) {
-            None => {
-                log(format!("  Singles + {}", Path::new(path).file_name().unwrap_or_default().to_string_lossy()));
-                add.push(path.clone());
-            }
-            Some(t) if !pl_pids.contains(t.pid.as_str()) => {
-                log(format!("  Singles + {} — {}", t.artist, t.title));
-                dup.push(t.pid.clone());
-            }
-            _ => {}
-        }
+    for pid in &remove {
+        log(format!("  Singles − {}", name(pid)));
     }
-    let mut remove = Vec::new();
-    for (pid, _) in &pl {
-        if let Some(path) = known[pid.as_str()].as_str() {
-            if !Path::new(path).exists() {
-                log(format!("  Singles − {}", Path::new(path).file_name().unwrap_or_default().to_string_lossy()));
-                remove.push(pid.clone());
-            }
-        }
+    if !dry && !(add.is_empty() && remove.is_empty()) {
+        music::apply_playlist_changes(&cfg.singles_playlist, &add, &remove)?;
     }
 
-    if !dry {
-        if !(add.is_empty() && dup.is_empty() && remove.is_empty()) {
-            music::apply_playlist_changes(&cfg.singles_playlist, &add, &dup, &remove)?;
-        }
-        if let Some(o) = known.as_object_mut() {
-            for pid in &remove {
-                o.remove(pid);
-            }
-        }
-        util::write_json("singles_known.json", &known)?;
-    }
-    let n = add.len() + dup.len();
-    Ok(match (n, remove.len()) {
-        (0, 0) => format!("Singles al día ({})", files.len()),
+    let mut summary = match (add.len(), remove.len()) {
+        (0, 0) => format!("Singles al día ({})", single.len()),
         (a, 0) => format!("Singles +{a}"),
         (0, r) => format!("Singles −{r}"),
         (a, r) => format!("Singles +{a} −{r}"),
-    })
+    };
+    if cfg.singles_group {
+        let back: HashSet<String> = tracks.iter().filter(|t| !single.contains(&t.pid)).map(|t| t.pid.clone()).collect();
+        // Si Música no deja cambiar las etiquetas, lo demás sigue.
+        let tags = singles::restore(Some(&back), dry, log)
+            .and_then(|_| singles::group(cfg, &tracks, &single, dry, log));
+        if let Err(e) = tags {
+            log(format!("Singles (álbum): {e}"));
+            summary.push_str(" · no se pudo cambiar el álbum");
+        }
+    }
+    Ok(summary)
 }
 
 // ---------- Spotify ----------

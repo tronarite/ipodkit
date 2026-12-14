@@ -3,7 +3,7 @@
 //! - Con Web API (opcional, requiere Premium desde 2026): también privadas y «--all».
 
 use crate::util::{self, err, R};
-use serde_json::Value;
+use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashMap,
@@ -194,6 +194,28 @@ fn access_token() -> R<String> {
 fn api_get(tok: &str, url: &str) -> R<Value> {
     let txt = util::body(util::agent().get(url).set("Authorization", &format!("Bearer {tok}")).call())?;
     serde_json::from_str(&txt).map_err(err)
+}
+
+/// Álbumes que se parecen a lo buscado, con la misma forma que los resultados de iTunes (así
+/// los compara `catalog`). Los singles y EP cortos llevan «- Single», como en Apple.
+pub fn albums(album: &str, artist: &str) -> R<Value> {
+    let q = util::pct(format!("{artist} {album}").trim());
+    let v = api_get(&access_token()?, &format!("https://api.spotify.com/v1/search?type=album&limit=10&q={q}"))?;
+    let results: Vec<Value> = v["albums"]["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|a| {
+            let suffix = if a["album_type"].as_str() == Some("single") { " - Single" } else { "" };
+            let by: Vec<&str> = a["artists"].as_array().into_iter().flatten().filter_map(|x| x["name"].as_str()).collect();
+            json!({
+                "collectionName": format!("{}{suffix}", a["name"].as_str().unwrap_or("")),
+                "artistName": by.join(", "),
+                "trackCount": a["total_tracks"],
+            })
+        })
+        .collect();
+    Ok(json!({ "results": results }))
 }
 
 /// (id, nombre, nº de canciones, portada) de tus playlists.

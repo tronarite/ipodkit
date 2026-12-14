@@ -52,7 +52,7 @@ Algunas cosas solo se prueban de verdad desde `iPodKit.app` (notificaciones con 
 
 ### Probar sin tocar tus datos
 
-- **`--dry-run`** (o `-n`) en `scrobble`, `sync`, `top` e `import` muestra lo que se haría sin enviar nada a Last.fm ni cambiar tus playlists. Como mucho, puede abrir Música oculta un momento.
+- **`--dry-run`** (o `-n`) en `scrobble`, `sync`, `top` e `import` muestra lo que se haría sin enviar nada a Last.fm ni cambiar tus playlists. Como mucho, puede abrir Música oculta un momento. En `sync`, sí consulta en Spotify o iTunes los álbumes que haga falta y guarda la respuesta en `album_totals.json`.
 - **`IPODKIT_DATA=/ruta/a/otra/carpeta`** hace que iPodKit use otro directorio de datos en lugar de `~/Library/Application Support/ipodkit`. Ojo: Música, el iPod y el Llavero siguen siendo los reales.
 - **`IPODKIT_DEMO=1`** abre la ventana en modo demostración. Lee los datos del directorio de `IPODKIT_DATA`, muestra todas las conexiones como activas y no lanza ninguna actualización: no toca Música, ni el iPod, ni el Llavero. Sirve para hacer capturas de pantalla sin datos reales. Rellena ese directorio con datos inventados (`config.json`, `recent.json`, etc.; el formato está en [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#ficheros-de-datos)):
 

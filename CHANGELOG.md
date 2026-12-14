@@ -7,6 +7,10 @@ y el proyecto usa [versionado semántico](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Cambiado
+
+- **Singles sin carpeta**: son las canciones que están sin su álbum en Música. Cuando vuelve el álbum, salen de la playlist y recuperan su etiqueta. La playlist «Singles» refleja solo esa regla: lo que se añada a mano sale en la siguiente actualización. Si un álbum no dice cuántas pistas tiene, se consulta en Spotify o en el catálogo de iTunes.
+
 ### Añadido
 
 - Opción **«Agrupar los Singles en un solo álbum»**: en el iPod dejan de salir como álbumes de una canción. Se puede deshacer, y Last.fm sigue recibiendo el álbum original.

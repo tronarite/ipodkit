@@ -281,7 +281,7 @@ define_class!(
                     NSApplication::sharedApplication(self.mtm()).terminate(None);
                 }
             }
-            if n % 4 == 0 {
+            if n.is_multiple_of(4) {
                 self.refresh_ipod(true, false);
             }
             // La configuración cambia cuando el agente o el proceso hijo envían escuchas
@@ -438,7 +438,7 @@ fn cover(e: &config::SpEntry, mtm: MainThreadMarker) -> Retained<NSImageView> {
         }
         None => {
             let sym = NSImage::imageWithSystemSymbolName_accessibilityDescription(&ns("music.note.list"), None)
-                .unwrap_or_else(NSImage::new);
+                .unwrap_or_default();
             let iv = NSImageView::imageViewWithImage(&sym, mtm);
             iv.setContentTintColor(Some(&NSColor::tertiaryLabelColor()));
             iv
@@ -709,8 +709,7 @@ impl Controller {
         let (c3, in3) = card("sparkles", "Playlists automáticas", mtm);
         let top_sub = secondary("", mtm);
         let subs: Vec<Retained<NSTextField>> = (0..3).map(|_| secondary("", mtm)).collect();
-        let dir = cfg.singles_dir.replace(&util::home().to_string_lossy().to_string(), "~");
-        let singles_sub = secondary(&dir, mtm);
+        let singles_sub = secondary("Canciones sin su álbum", mtm);
         let lyr_sub = secondary("Las añade si faltan", mtm);
         let cells = [
             self.auto_row("repeat", "En bucle", &top_sub, 0, cfg.top_enabled,
@@ -723,7 +722,8 @@ impl Controller {
             self.auto_row("circle.dashed", "Sin escuchar", &subs[2], 3, cfg.unplayed_enabled,
                 "Lo que tienes y nunca has puesto, empezando por lo más nuevo."),
             self.auto_row("folder", &cfg.singles_playlist, &singles_sub, 4, cfg.singles_enabled,
-                &format!("Todo lo que haya en {dir}. Lo que borres de la carpeta sale de la playlist.")),
+                "Las canciones de álbumes de los que solo tienes una o unas pocas sueltas. Cuando llega el resto \
+                 del álbum, salen de la playlist."),
             self.auto_row("quote.bubble", "Letras", &lyr_sub, 5, cfg.lyrics_enabled,
                 "Busca en LRCLIB la letra de las canciones de estas playlists que no la tengan. \
                  Nunca pisa una letra existente. Llegan al iPod al sincronizar con Finder."),
@@ -746,8 +746,8 @@ impl Controller {
         group_box.setControlSize(NSControlSize::Small);
         group_box.setFont(Some(&NSFont::systemFontOfSize(11.0)));
         group_box.setToolTip(Some(&ns(
-            "Pone las canciones de la carpeta en un único álbum, para que no salgan como álbumes de una canción. \
-             Cambia sus etiquetas; al desmarcarlo se recuperan.",
+            "Pone los singles en un único álbum, para que no salgan como álbumes de una canción. \
+             Cambia sus etiquetas; las recuperan cuando vuelve su álbum o al desmarcarlo.",
         )));
         in3.addArrangedSubview(&group_box);
         right.addArrangedSubview(&c3);

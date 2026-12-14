@@ -55,6 +55,7 @@ No hay ningún proceso residente. Cada ejecución hace su trabajo y termina.
 | `src/music.rs` | Controla la app Música con JavaScript for Automation mediante `osascript`. |
 | `src/sync.rs` | Mantiene Música al día: playlists de Spotify, Singles, «En bucle», las otras playlists automáticas y las letras. |
 | `src/lyrics.rs` | Busca letras en LRCLIB. |
+| `src/catalog.rs` | Pregunta a Spotify o iTunes cuántas pistas tiene un álbum (como mucho 40 por ejecución). |
 | `src/covers.rs` | Descarga las portadas de las playlists de Spotify, reducidas a 96 px, para la ventana. |
 | `src/config.rs` | Lee y escribe `config.json`. |
 | `src/util.rs` | Utilidades: directorio de datos, JSON atómico, Llavero, HTTP, notificaciones, candado, vigilante de tiempo. |
@@ -175,7 +176,6 @@ Las claves de `loved.json` son artista y título normalizados.
 - listar playlists normales (no inteligentes);
 - crear o rellenar una playlist por su identificador persistente;
 - borrar una playlist (las canciones se quedan en la biblioteca);
-- añadir archivos (Singles);
 - leer canciones sin letra y escribir letras.
 
 Si Música no estaba abierta, se abre oculta (`open -gja Music`) y se cierra al terminar.
@@ -205,17 +205,11 @@ Todas se rellenan con `fill_auto`, que guarda su estado (identificador persisten
 | «Redescubre» | `auto_redisc.json` | Reproducidas al menos 2 veces según Música, la última hace más de 30 días, que no estén en «En bucle» ni se hayan escuchado en el iPod en los últimos 90 días. Primero las más escuchadas. Hasta 30. |
 | «Recién añadidas» | `auto_recent.json` | Las 50 de fecha de alta más reciente. |
 | «Sin escuchar» | `auto_unplayed.json` | Con 0 reproducciones en Música y sin escuchas recientes en el iPod, de la más nueva a la más antigua. Hasta 50. |
-| «Singles» | `singles_known.json` | Los archivos de audio de `singles_dir`. Ver abajo. |
+| «Singles» | (ninguno) | Las canciones que están sin su álbum. Ver abajo. |
 
 Las escuchas del iPod tardan en aparecer en Música, porque solo llegan al sincronizar con Finder. Por eso las listas usan también `plays.json`: las escuchas enviadas a Last.fm en los últimos 90 días.
 
-**Singles** compara la carpeta con la biblioteca por **inodo**, no por ruta:
-
-- los archivos que no están en la biblioteca se añaden a Música y a la playlist;
-- los que ya están en la biblioteca pero no en la playlist se añaden a la playlist;
-- lo que estaba en la playlist y venía de la carpeta (`singles_known.json`) se quita si el archivo ya no existe.
-
-Se ignoran los archivos ocultos, los temporales de herramientas de sincronización y los modificados hace menos de un minuto. Nunca se vacía la playlist ni se borran canciones de la biblioteca.
+**Singles** agrupa la biblioteca por nombre de álbum, sin distinguir acentos, signos ni «(Remastered…)» (dos artistas que chocan en el mismo número de pista se cuentan aparte, y los discos de un álbum doble suman sus pistas). Los «- Single» son siempre singles. Si ninguna etiqueta dice el total de pistas, se pregunta a Spotify o a iTunes (`catalog.rs`, con caché en `album_totals.json`). El álbum está si hay tres o más títulos distintos y son más de la mitad del mayor número de pista (o total de pistas) que se conozca, o dos que sean el disco entero. El resto de canciones son singles. Las ya agrupadas cuentan con su álbum y número originales (`singles_tags.json`). La playlist es un reflejo de esa regla, y las canciones que dejan de cumplirla recuperan su álbum. Con la biblioteca vacía no se toca nada.
 
 ## Letras
 
@@ -247,8 +241,8 @@ Todo está en `~/Library/Application Support/ipodkit/` y no hay secretos. Los JS
 | `top.json` | Estado de «En bucle». |
 | `auto_redisc.json`, `auto_recent.json`, `auto_unplayed.json` | Estado de «Redescubre», «Recién añadidas» y «Sin escuchar». |
 | `lyrics_tried.json` | Canciones sin letra en LRCLIB y cuándo se buscaron. |
+| `album_totals.json` | Pistas de cada álbum según Spotify o iTunes; los no encontrados se reintentan al mes. |
 | `loved.json` | Canciones marcadas por iPodKit en Last.fm y en Spotify. |
-| `singles_known.json` | Pistas de la playlist Singles que venían de la carpeta, con su ruta. |
 | `singles_tags.json` | Etiquetas originales de los Singles agrupados en un álbum. |
 | `stale_warned.json` | Cuándo se notificó por última vez el aviso de los 14 días. |
 | `covers/` | Portadas de las playlists de Spotify (JPEG de 96 px). |
@@ -282,6 +276,7 @@ Para guardar, el valor se pasa por la entrada estándar de `security -i` y no co
 | Spotify | `open.spotify.com/embed/playlist/…`, `accounts.spotify.com`, `api.spotify.com/v1/…` (`me/playlists`, `playlists/{id}`, `me/top/tracks`, `me/player/recently-played`, `search`, `me/tracks`) | Identificadores de playlists. Con «Me gusta», título y artista para buscar la canción. |
 | Servidor de imágenes de Spotify | URLs de las portadas que devuelve Spotify | Solo la descarga de la imagen. |
 | LRCLIB | `https://lrclib.net/api/get`, `/api/search` | Artista, título, álbum y duración. |
+| iTunes | `https://itunes.apple.com/search` | Artista, álbum y país de la tienda. |
 
 Todas las peticiones HTTP usan `ureq` con el TLS del sistema (`native-tls`), un tiempo de espera de 30 segundos y el agente de usuario `ipodkit/<versión> (+https://github.com/tronarite/ipodkit)`. No hay telemetría.
 

@@ -1,3 +1,4 @@
+mod catalog;
 mod config;
 mod covers;
 mod ipod;
@@ -342,8 +343,7 @@ fn list() -> R<()> {
             if e.error.is_empty() { String::new() } else { format!("  ⚠ {}", e.error) }
         );
     }
-    let dir = c.singles_dir.replace(&*util::home().to_string_lossy(), "~");
-    println!("Singles: {} → «{}» ({})", dir, c.singles_playlist, if c.singles_enabled { "activo" } else { "desactivado" });
+    println!("Singles: canciones sin su álbum → «{}» ({})", c.singles_playlist, if c.singles_enabled { "activo" } else { "desactivado" });
     Ok(())
 }
 
