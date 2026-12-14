@@ -61,6 +61,8 @@ No hay ningún proceso residente. Cada ejecución hace su trabajo y termina.
 | `src/util.rs` | Utilidades: directorio de datos, JSON atómico, Llavero, HTTP, notificaciones, candado, vigilante de tiempo. |
 | `bundle.sh` | Compila, monta `iPodKit.app`, la firma *ad hoc*, la instala y registra el agente. |
 | `assets/make_icon.swift` | Dibuja el icono (`assets/icon_1024.png`) con AppKit. |
+| `dmg.sh` | Crea el instalador `iPodKit-<versión>.dmg` (fondo Retina, icono de volumen y disposición en Finder) y su `.sha256`. |
+| `assets/make_dmg_bg.swift` | Dibuja el fondo `@1x` y `@2x` de la ventana del instalador con AppKit. |
 
 ## Procesos: quién ejecuta qué
 

@@ -8,6 +8,7 @@
 *.iconset/
 *.icns
 *.dmg
+*.sha256
 *.zip
 
 # macOS
